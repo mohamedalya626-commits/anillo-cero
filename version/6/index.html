@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>ANILLO CERO</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/style.css">
+<link rel="preload" as="image" href="assets/ui/menu.jpg">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="stormtint"></div>
+  <div id="vignette"></div>
+  <div id="shieldvig"></div>
+  <div id="enemybar"><div class="es"><i id="enemyshield"></i></div><div class="eh"><i id="enemyhealth"></i></div></div>
+  <div id="scope" class="hidden"><i class="sv"></i><i class="sh"></i><i class="sdot"></i></div>
+  <div id="zonewarn">DENTRO DE LA TORMENTA</div>
+  <div id="flybar" class="hidden"><b>MODO VUELO</b><span id="flyinfo"></span><em>rueda: velocidad · Mayús: turbo · Espacio/C: subir y bajar · P: salir</em></div>
+
+  <div id="dropbar" class="hidden"><b>LANZAMIENTO</b><span id="dropinfo"></span><em>WASD dirigir · Mayús picar · Espacio frenar</em></div>
+
+  <div id="topleft">
+    <canvas id="minimap" width="170" height="170"></canvas>
+    <div id="biomename">Distrito Cero</div>
+    <div id="zoneinfo"><span id="zonelabel">Avanza en</span> <b id="zonetime">0:00</b></div>
+  </div>
+
+  <div id="topright">
+    <div class="stat"><b id="alive">100</b><span>EN PIE</span></div>
+    <div class="stat"><b id="kills">0</b><span>BAJAS</span></div>
+    <div id="difficultystat">Normal</div>
+  </div>
+  <div id="feed"></div>
+
+  <div id="crosshair">
+    <i class="ch t"></i><i class="ch b"></i><i class="ch l"></i><i class="ch r"></i><i class="dot"></i>
+    <div id="hitmarker"></div>
+  </div>
+  <div id="action"><div id="reloadbar"><i></i></div><span id="actionlabel"></span></div>
+  <div id="dmgdir"></div>
+  <div id="prompt"></div>
+  <div id="toast"></div>
+
+  <div id="vitals">
+    <div class="bar shield" id="shieldbar"><i id="shieldfill"></i><span id="shieldnum">50</span></div>
+    <div class="bar health"><i id="healthfill"></i><span id="healthnum">100</span></div>
+    <div class="bar stamina full" title="Energía"><i id="staminafill"></i></div>
+  </div>
+
+  <div id="loadout">
+    <div id="ammo"><b id="ammomag">28</b><span id="ammores">/ 84</span></div>
+    <div id="weaponname">Subfusil Chispa</div>
+    <div id="slots"></div>
+  </div>
+
+  <div id="buildbar" class="hidden">
+    <div class="piece" data-type="wall"><kbd>Q</kbd><span>Muro</span></div>
+    <div class="piece" data-type="ramp"><kbd>F</kbd><span>Rampa</span></div>
+    <div class="piece" data-type="floor"><kbd>Z</kbd><span>Suelo</span></div>
+    <div id="mats"><b id="matsnum">150</b><span>PLACAS</span></div>
+  </div>
+
+  <div id="bag" class="hidden" role="dialog" aria-label="Inventario" aria-modal="false"></div>
+  <div id="floaters"></div>
+  <div id="keys"></div>
+</div>
+
+<div id="menu" class="overlay menu">
+  <div class="menu-art" aria-hidden="true"></div>
+  <div class="menu-shade" aria-hidden="true"></div>
+  <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <main class="menu-main">
+    <p class="kicker">Isla Cero · 100 androides · una tormenta</p>
+    <h1>ANILLO <em>CERO</em></h1>
+    <p class="tag">La tormenta se cierra sobre la isla. Busca armas, muévete rápido y sé el último androide en pie.</p>
+
+    <div id="loading" class="loading" role="status">
+      <div class="loadbar"><i id="loadfill"></i></div>
+      <span id="loadtext">Cargando recursos…</span>
+    </div>
+
+    <div class="difficulty-picker">
+      <span class="section-label" id="difficulty-label">Dificultad</span>
+      <div class="difficulty-options" role="group" aria-labelledby="difficulty-label">
+        <button type="button" data-difficulty="easy" aria-pressed="false">Fácil</button>
+        <button type="button" data-difficulty="normal" aria-pressed="true">Normal</button>
+        <button type="button" data-difficulty="hard" aria-pressed="false">Difícil</button>
+      </div>
+      <p id="difficulty-description">Combate equilibrado para explorar y sobrevivir.</p>
+    </div>
+
+    <div class="modes">
+      <button class="mode" data-mode="build">
+        <span class="mname">FORJA</span>
+        <span class="msub">Con construcción</span>
+        <span class="mdesc">Levanta muros, rampas y suelos de luz sólida para cubrirte y ganar altura.</span>
+        <span class="mgo">Jugar</span>
+      </button>
+      <button class="mode" data-mode="nobuild">
+        <span class="mname">ASALTO</span>
+        <span class="msub">Sin construcción</span>
+        <span class="mdesc">Solo puntería, movimiento y la cobertura del terreno. Más obstáculos en el mapa.</span>
+        <span class="mgo">Jugar</span>
+      </button>
+    </div>
+
+    <div class="options">
+      <button id="opt-music" class="chip" aria-pressed="true">Música: sí</button>
+      <button id="opt-fx" class="chip" aria-pressed="true">Gráficos: altos</button>
+      <button id="opt-sound" class="chip" aria-haspopup="dialog">Sonido</button>
+      <a class="chip" href="visor.html">Ver recursos</a>
+    </div>
+
+    <details class="help">
+      <summary>Controles</summary>
+      <div class="controls">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Moverse</div>
+        <div><kbd>Mayús</kbd> Esprintar (gasta energía)</div>
+        <div><kbd>Espacio</kbd> Saltar</div>
+        <div><kbd>Espacio</kbd> contra un borde: Trepar</div>
+        <div><kbd>C</kbd> o <kbd>Ctrl</kbd> Agacharse (mantener)</div>
+        <div><kbd>C</kbd> esprintando: Deslizarse</div>
+        <div><kbd>Clic izq.</kbd> Disparar o usar</div>
+        <div><kbd>Clic der.</kbd> Apuntar</div>
+        <div><kbd>R</kbd> Recargar</div>
+        <div><kbd>1</kbd>–<kbd>5</kbd> o rueda: Inventario</div>
+        <div><kbd>E</kbd> Recoger, cambiar, abrir</div>
+        <div><kbd>G</kbd> Soltar objeto</div>
+        <div><kbd>Tab</kbd> Abrir/cerrar inventario · arrastra para ordenar</div>
+        <div><kbd>P</kbd> Modo vuelo</div>
+        <div>Lanzamiento: <kbd>Mayús</kbd> Picar · <kbd>Espacio</kbd> Frenar</div>
+        <div><kbd>Q</kbd> <kbd>F</kbd> <kbd>Z</kbd> Muro, rampa, suelo</div>
+        <div><kbd>Esc</kbd> Pausa</div>
+      </div>
+    </details>
+  </main>
+  <p class="menu-foot">v0.6 · Isla Cero: después de la caída</p>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="panel small">
+    <h2>PAUSA</h2>
+    <button id="resume" class="btn">Continuar</button>
+    <button id="pause-sound" class="btn ghost" aria-haspopup="dialog">Configurar sonido</button>
+    <button id="quit" class="btn ghost">Salir al menú</button>
+  </div>
+</div>
+
+<div id="end" class="overlay hidden">
+  <div class="panel small">
+    <h2 id="endtitle">VICTORIA</h2>
+    <p id="endsub"></p>
+    <button id="again" class="btn">Jugar otra vez</button>
+    <button id="tomenu" class="btn ghost">Cambiar de modo</button>
+  </div>
+</div>
+
+<div id="sound-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sound-title">
+  <div class="panel sound-panel">
+    <div class="sound-heading"><div><p class="section-label">Ajustes</p><h2 id="sound-title">SONIDO</h2></div><button id="sound-close" class="chip" aria-label="Cerrar ajustes de sonido">Cerrar <kbd>Esc</kbd></button></div>
+    <p class="sound-description">Ajusta cada parte de la mezcla. Los cambios se guardan automáticamente.</p>
+    <div id="sound-sliders"></div>
+    <button id="sound-reset" class="btn ghost">Restablecer sonido</button>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

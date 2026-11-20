@@ -1,0 +1,33 @@
+# Credenciales y configuración privada
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+secrets/
+.claude/
+.codex/
+# Dependencias y entornos
+node_modules/
+.venv/
+venv/
+__pycache__/
+# Datos locales y respaldos
+*.db
+*.sqlite*
+*.bak
+*.backup
+backups/
+private/
+personal/
+# Temporales y resultados locales
+work/
+outputs/
+coverage/
+playwright-report/
+test-results/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
