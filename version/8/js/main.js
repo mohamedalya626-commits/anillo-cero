@@ -77,7 +77,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = MOOD.exposure;
 
 const input = new Input();
-input.freeLook = NO_LOCK;
+input.freeLook = NO_LOCK && !MOBILE;
 
 if (MOBILE) {
   const ui = document.createElement('div');
@@ -92,11 +92,11 @@ if (MOBILE) {
   stick.addEventListener('pointermove',e=>{if(e.pointerId===move)motion(e);});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(ev,e=>{if(e.pointerId===move)reset();});
   ui.querySelectorAll('button').forEach(b=>{let p=null;const end=e=>{if(e.pointerId!==p)return;p=null;if(b.dataset.k)input.keys.delete(b.dataset.k);else input.mouse[+b.dataset.m]=false;};b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(p!==null)return;p=e.pointerId;b.setPointerCapture(p);if(b.dataset.k){input.keys.add(b.dataset.k);input.pressed.add(b.dataset.k);}else{let m=+b.dataset.m;input.mouse[m]=true;input.mousePressed[m]=true;}});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,end);});
-  addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||ui.contains(e.target)||e.target.closest('button,input,select')||!input.enabled||input.gameplayBlocked||look!==null)return;look=e.pointerId;lx=e.clientX;ly=e.clientY;e.preventDefault();},{passive:false});
+  addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||ui.contains(e.target)||e.target!==canvas||!input.enabled||input.gameplayBlocked||look!==null)return;look=e.pointerId;lx=e.clientX;ly=e.clientY;e.preventDefault();},{passive:false});
   addEventListener('pointermove',e=>{if(e.pointerId!==look)return;input.dx+=e.clientX-lx;input.dy+=e.clientY-ly;lx=e.clientX;ly=e.clientY;e.preventDefault();},{passive:false});
   for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{if(e.pointerId===look)look=null;});
   const end=input.endFrame.bind(input);input.endFrame=()=>{end();ui.style.display=input.enabled&&!input.gameplayBlocked?'block':'none';};
-  const clear=input.clear.bind(input);input.clear=()=>{clear();reset();look=null;};
+  const clear=input.clear.bind(input);input.clear=()=>{clear();reset();look=null;for(const b of ui.querySelectorAll('button')){if(b.hasPointerCapture?.(move))b.releasePointerCapture(move);}};
 }
 
 const hud = new Hud();
