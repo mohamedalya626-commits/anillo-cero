@@ -78,6 +78,27 @@ renderer.toneMappingExposure = MOOD.exposure;
 
 const input = new Input();
 input.freeLook = NO_LOCK;
+
+if (MOBILE) {
+  const ui = document.createElement('div');
+  ui.style.cssText='position:fixed;inset:0;z-index:20;pointer-events:none;display:none;touch-action:none';
+  ui.innerHTML='<style>.touch-btn{position:absolute;pointer-events:auto;touch-action:none;border:1px solid #8cf;background:#123a57aa;color:white;border-radius:50%;width:64px;height:64px;font-weight:bold}.touch-btn:active{background:#49a}.touch-stick{position:absolute;left:20px;bottom:30px;width:120px;height:120px;border:2px solid #8cf;border-radius:50%;pointer-events:auto;touch-action:none}.touch-stick span{position:absolute;left:40px;top:40px;width:40px;height:40px;background:#8cf8;border-radius:50%;pointer-events:none}</style><div class="touch-stick"><span></span></div><button class="touch-btn" style="right:20px;bottom:65px;width:80px;height:80px" data-m="0">FIRE</button><button class="touch-btn" style="right:105px;bottom:25px" data-m="2">AIM</button><button class="touch-btn" style="right:105px;bottom:100px" data-k="Space">JUMP</button><button class="touch-btn" style="left:145px;bottom:25px" data-k="ShiftLeft">RUN</button>';
+  document.body.append(ui);
+  let move=null,look=null,lx=0,ly=0;
+  const stick=ui.querySelector('.touch-stick'),knob=stick.firstChild;
+  const reset=()=>{for(const k of ['KeyW','KeyS','KeyA','KeyD'])input.keys.delete(k);knob.style.transform='';move=null;};
+  const motion=e=>{const r=stick.getBoundingClientRect();let x=e.clientX-r.left-60,y=e.clientY-r.top-60,d=Math.max(1,Math.hypot(x,y)/40);x/=d;y/=d;knob.style.transform='translate('+x+'px,'+y+'px)';for(const [k,on] of [['KeyW',y< -10],['KeyS',y>10],['KeyA',x< -10],['KeyD',x>10]]){if(on&&!input.keys.has(k))input.pressed.add(k);if(on)input.keys.add(k);else input.keys.delete(k);}};
+  stick.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(move!==null)return;move=e.pointerId;stick.setPointerCapture(move);motion(e);});
+  stick.addEventListener('pointermove',e=>{if(e.pointerId===move)motion(e);});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(ev,e=>{if(e.pointerId===move)reset();});
+  ui.querySelectorAll('button').forEach(b=>{let p=null;const end=e=>{if(e.pointerId!==p)return;p=null;if(b.dataset.k)input.keys.delete(b.dataset.k);else input.mouse[+b.dataset.m]=false;};b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(p!==null)return;p=e.pointerId;b.setPointerCapture(p);if(b.dataset.k){input.keys.add(b.dataset.k);input.pressed.add(b.dataset.k);}else{let m=+b.dataset.m;input.mouse[m]=true;input.mousePressed[m]=true;}});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,end);});
+  addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||ui.contains(e.target)||e.target.closest('button,input,select')||!input.enabled||input.gameplayBlocked||look!==null)return;look=e.pointerId;lx=e.clientX;ly=e.clientY;e.preventDefault();},{passive:false});
+  addEventListener('pointermove',e=>{if(e.pointerId!==look)return;input.dx+=e.clientX-lx;input.dy+=e.clientY-ly;lx=e.clientX;ly=e.clientY;e.preventDefault();},{passive:false});
+  for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{if(e.pointerId===look)look=null;});
+  const end=input.endFrame.bind(input);input.endFrame=()=>{end();ui.style.display=input.enabled&&!input.gameplayBlocked?'block':'none';};
+  const clear=input.clear.bind(input);input.clear=()=>{clear();reset();look=null;};
+}
+
 const hud = new Hud();
 const sfx = new Sfx();
 sfx.setMix(settings.sound);
