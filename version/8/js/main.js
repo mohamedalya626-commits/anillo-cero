@@ -43,7 +43,8 @@ installHeightFog();
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
 const params = new URLSearchParams(location.search);
-const NO_LOCK = params.has('nolock'); // para pruebas automáticas sin captura de puntero
+const MOBILE = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+const NO_LOCK = MOBILE || params.has('nolock'); // para pruebas automáticas sin captura de puntero
 const NO_DROP = params.has('nodrop'); // todos empiezan ya en el suelo, sin lanzamiento
 
 // Ajustes, recordados entre sesiones. Lo guardado puede venir de una versión
